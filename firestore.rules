@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Profile validation
+    function isValidProfile(data) {
+      return data.keys().hasOnly(['displayName', 'bio', 'avatarUrl', 'bannerUrl', 'hasSeenOnboarding']) &&
+             (!('displayName' in data) || data.displayName is string) &&
+             (!('bio' in data) || data.bio is string) &&
+             (!('avatarUrl' in data) || data.avatarUrl is string) &&
+             (!('bannerUrl' in data) || data.bannerUrl is string) &&
+             (!('hasSeenOnboarding' in data) || data.hasSeenOnboarding is bool);
+    }
+
+    match /users/{userId}/settings/profile {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidProfile(request.resource.data);
+    }
+
+    // Completed pets validation
+    function isValidCompletedPet(data) {
+      return data.keys().hasAll(['completed', 'updatedBy', 'timestamp']) &&
+             data.completed is bool &&
+             data.updatedBy is string &&
+             data.timestamp is number &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() < 1000)) &&
+             (!('followUps' in data) || data.followUps is map) &&
+             (!('reminderTime' in data) || data.reminderTime is number || data.reminderTime == null) &&
+             (!('isRecurringReminder' in data) || data.isRecurringReminder is bool) &&
+             (!('reminderNotified' in data) || data.reminderNotified is bool) &&
+             (!('callLogs' in data) || data.callLogs is list);
+    }
+
+    match /completed_pets/{petId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && isValidCompletedPet(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    // Registry validation
+    function isValidRegistryPet(data) {
+      return data.keys().hasAll(['id', 'dog', 'parent', 'status']) &&
+             data.keys().hasOnly(['id', 'dog', 'parent', 'status', 'email', 'phone']) &&
+             data.id is number &&
+             data.dog is string && data.dog.size() > 0 && data.dog.size() < 100 &&
+             data.parent is string && data.parent.size() > 0 && data.parent.size() < 100 &&
+             data.status is string && data.status in ['Passed and Not Enrolled', 'Failed Meet & Greet', 'Need a Follow Up', 'Unknown'] &&
+             (!('email' in data) || (data.email is string && data.email.size() < 100)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() < 50));
+    }
+
+    match /registry/{petId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && isValidRegistryPet(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+  }
+}

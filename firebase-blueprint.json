@@ -1,0 +1,67 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "User Profile",
+      "description": "User profile settings and onboarding status",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "bannerUrl": { "type": "string" },
+        "hasSeenOnboarding": { "type": "boolean" }
+      }
+    },
+    "CompletedPet": {
+      "title": "Completed Pet",
+      "description": "Status and notes for a pet",
+      "type": "object",
+      "properties": {
+        "completed": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "isRecurringReminder": { "type": "boolean" },
+        "callLogs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "timestamp": { "type": "number" },
+              "duration": { "type": "number" },
+              "notes": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "RegistryPet": {
+      "title": "Registry Pet",
+      "description": "A pet in the registry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "dog": { "type": "string" },
+        "parent": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "dog", "parent", "status"]
+    }
+  },
+  "firestore": {
+    "users/{userId}/settings/profile": {
+      "schema": "Profile",
+      "description": "User profile settings"
+    },
+    "completed_pets/{petId}": {
+      "schema": "CompletedPet",
+      "description": "Pet completion status"
+    },
+    "registry/{petId}": {
+      "schema": "RegistryPet",
+      "description": "Pet registry"
+    }
+  }
+}
